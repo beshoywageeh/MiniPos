@@ -45,7 +45,11 @@ new class extends Component {
         <span x-text="flashMessage"></span>
     </div>
 
-    <x-page-header :title="__('warehouses.title')" :subtitle="__('warehouses.subtitle')" />
+    <x-page-header :title="__('warehouses.title')" :subtitle="__('warehouses.subtitle')">
+        <x-slot:actions>
+            <livewire:livewire.warehouses.actions.create />
+        </x-slot:actions>
+    </x-page-header>
 
     <x-card>
         <x-form.input name="search" wire:model.live.debounce.300ms="search" :label="__('general.search')" />

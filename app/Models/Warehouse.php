@@ -18,6 +18,11 @@ class Warehouse extends Model
         'is_active',
     ];
 
+    /** @var array<string, string> */
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
     public function purchases()
     {
         return $this->hasMany(Purchase::class);

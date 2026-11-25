@@ -95,3 +95,62 @@ test('warehouses index escapes user supplied content', function () {
         ->assertDontSee($name, false)
         ->assertDontSee($address, false);
 });
+
+test('a warehouse can be created', function () {
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.actions.create')
+        ->set('code', 'WH-NEW')
+        ->set('name', 'Annex')
+        ->set('address', '9 Annex Road')
+        ->set('note', 'Back room')
+        ->set('isActive', false)
+        ->call('create')
+        ->assertDispatched('warehouse-created')
+        ->assertHasNoErrors();
+
+    $warehouse = Warehouse::where('code', 'WH-NEW')->firstOrFail();
+
+    expect($warehouse->name)->toBe('Annex')
+        ->and($warehouse->address)->toBe('9 Annex Road')
+        ->and($warehouse->note)->toBe('Back room')
+        ->and($warehouse->is_active)->toBeFalse();
+});
+
+test('warehouse creation rejects a duplicate code', function () {
+    Warehouse::factory()->create(['code' => 'WH-TAKEN']);
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.actions.create')
+        ->set('code', 'WH-TAKEN')
+        ->set('name', 'Other')
+        ->call('create')
+        ->assertHasErrors(['code' => 'unique'])
+        ->assertNotDispatched('warehouse-created');
+});
+
+test('warehouse creation rejects missing required fields', function () {
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.actions.create')
+        ->set('code', '')
+        ->set('name', '')
+        ->call('create')
+        ->assertHasErrors(['code' => 'required', 'name' => 'required'])
+        ->assertNotDispatched('warehouse-created');
+});
+
+test('warehouse creation rejects a code longer than twenty characters', function () {
+    $user = User::factory()->create();
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.actions.create')
+        ->set('code', str_repeat('X', 21))
+        ->set('name', 'Long Code')
+        ->call('create')
+        ->assertHasErrors(['code' => 'max'])
+        ->assertNotDispatched('warehouse-created');
+});
