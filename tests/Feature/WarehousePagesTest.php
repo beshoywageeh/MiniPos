@@ -154,3 +154,55 @@ test('warehouse creation rejects a code longer than twenty characters', function
         ->assertHasErrors(['code' => 'max'])
         ->assertNotDispatched('warehouse-created');
 });
+
+test('a warehouse can be updated', function () {
+    $user = User::factory()->create();
+    $warehouse = Warehouse::factory()->create([
+        'code' => 'WH-KEEP',
+        'name' => 'Old Main',
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.actions.update', ['warehouse' => $warehouse])
+        ->assertSet('code', 'WH-KEEP')
+        ->set('name', 'New Main')
+        ->set('address', '77 New Road')
+        ->set('note', 'Renovated')
+        ->set('isActive', false)
+        ->call('update')
+        ->assertDispatched('warehouse-updated')
+        ->assertHasNoErrors();
+
+    expect($warehouse->refresh()->name)->toBe('New Main')
+        ->and($warehouse->address)->toBe('77 New Road')
+        ->and($warehouse->note)->toBe('Renovated')
+        ->and($warehouse->is_active)->toBeFalse();
+});
+
+test('keeping its own code passes unique validation on warehouse update', function () {
+    $user = User::factory()->create();
+    $warehouse = Warehouse::factory()->create(['code' => 'WH-KEEP']);
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.actions.update', ['warehouse' => $warehouse])
+        ->set('name', 'Renamed')
+        ->call('update')
+        ->assertDispatched('warehouse-updated')
+        ->assertHasNoErrors();
+
+    expect($warehouse->refresh()->code)->toBe('WH-KEEP');
+});
+
+test('warehouse update rejects another warehouses code', function () {
+    $user = User::factory()->create();
+    $warehouse = Warehouse::factory()->create(['code' => 'WH-KEEP']);
+    Warehouse::factory()->create(['code' => 'WH-OTHER']);
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.actions.update', ['warehouse' => $warehouse])
+        ->set('code', 'WH-OTHER')
+        ->call('update')
+        ->assertHasErrors(['code' => 'unique'])
+        ->assertNotDispatched('warehouse-updated');
+});

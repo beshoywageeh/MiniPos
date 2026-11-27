@@ -80,7 +80,10 @@ new class extends Component {
                     </x-table.td>
                     <x-table.td class="text-slate-600">{{ $warehouse->sales_count }}</x-table.td>
                     <x-table.td class="text-slate-500">{{ $warehouse->created_at->format('Y-m-d') }}</x-table.td>
-                    <x-table.td class="text-slate-400">—</x-table.td>
+                    <x-table.td>
+                        <livewire:livewire.warehouses.actions.update :warehouse="$warehouse"
+                            wire:key="warehouse-update-{{ $warehouse->id }}" />
+                    </x-table.td>
                 </tr>
             @empty
                 <tr>
