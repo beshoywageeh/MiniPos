@@ -349,3 +349,12 @@ test('warehouse show page escapes user supplied content and renders null fields'
         ->assertDontSee($name, false)
         ->assertDontSee($note, false);
 });
+
+test('sidebar links to the warehouses index', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->get('/dashboard')
+        ->assertOk()
+        ->assertSee(route('warehouses.index'))
+        ->assertSee(__('dashboard.nav_warehouses'));
+});
