@@ -206,3 +206,38 @@ test('warehouse update rejects another warehouses code', function () {
         ->assertHasErrors(['code' => 'unique'])
         ->assertNotDispatched('warehouse-updated');
 });
+
+test('deactivating a warehouse hides it from new sale warehouse options', function () {
+    $user = User::factory()->create();
+    $warehouse = Warehouse::factory()->create(['name' => 'Old Store']);
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.index')
+        ->call('toggleActive', $warehouse->id)
+        ->assertDispatched('warehouse-updated');
+
+    expect($warehouse->refresh()->is_active)->toBeFalse();
+
+    $saleForm = Livewire::actingAs($user)->test('livewire.sales.create');
+
+    expect(array_keys($saleForm->instance()->warehouseOptions()))->not->toContain($warehouse->id);
+});
+
+test('activating a warehouse restores it in new sale warehouse options', function () {
+    $user = User::factory()->create();
+    $warehouse = Warehouse::factory()->create([
+        'name' => 'Returning Store',
+        'is_active' => false,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test('livewire.warehouses.index')
+        ->call('toggleActive', $warehouse->id)
+        ->assertDispatched('warehouse-updated');
+
+    expect($warehouse->refresh()->is_active)->toBeTrue();
+
+    $saleForm = Livewire::actingAs($user)->test('livewire.sales.create');
+
+    expect(array_keys($saleForm->instance()->warehouseOptions()))->toContain($warehouse->id);
+});

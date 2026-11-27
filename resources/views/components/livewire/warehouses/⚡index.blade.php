@@ -34,6 +34,15 @@ new class extends Component {
     {
         //
     }
+
+    public function toggleActive(int $warehouseId): void
+    {
+        $warehouse = Warehouse::findOrFail($warehouseId);
+        $warehouse->is_active = ! $warehouse->is_active;
+        $warehouse->save();
+
+        $this->dispatch('warehouse-updated');
+    }
 };
 ?>
 
@@ -83,6 +92,9 @@ new class extends Component {
                     <x-table.td>
                         <livewire:livewire.warehouses.actions.update :warehouse="$warehouse"
                             wire:key="warehouse-update-{{ $warehouse->id }}" />
+                        <x-button variant="ghost" wire:click="toggleActive({{ $warehouse->id }})">
+                            {{ $warehouse->is_active ? __('warehouses.deactivate') : __('warehouses.activate') }}
+                        </x-button>
                     </x-table.td>
                 </tr>
             @empty
