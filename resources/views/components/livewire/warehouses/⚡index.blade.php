@@ -95,6 +95,9 @@ new class extends Component {
                         <x-button variant="ghost" wire:click="toggleActive({{ $warehouse->id }})">
                             {{ $warehouse->is_active ? __('warehouses.deactivate') : __('warehouses.activate') }}
                         </x-button>
+                        <x-button variant="ghost" :href="route('warehouses.show', $warehouse)">
+                            {{ __('warehouses.view_sales') }}
+                        </x-button>
                     </x-table.td>
                 </tr>
             @empty
