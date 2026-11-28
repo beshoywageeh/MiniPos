@@ -11,7 +11,6 @@ use App\Support\RecordStockTransfer;
 use App\Support\StockMovementRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
-use RuntimeException;
 
 uses(RefreshDatabase::class);
 
@@ -41,7 +40,7 @@ test('transfer creates a numbered document and paired movements', function () {
     StockMovement::factory()->create([
         'product_id' => $product->id,
         'warehouse_id' => $source->id,
-        'movement_type' => MovementType::IN,
+        'movement_type' => MovementType::IN->value,
         'quantity' => 10,
     ]);
 
@@ -80,7 +79,7 @@ test('transfer numbers follow the stock transfer sequence', function () {
     StockMovement::factory()->create([
         'product_id' => $product->id,
         'warehouse_id' => $source->id,
-        'movement_type' => MovementType::IN,
+        'movement_type' => MovementType::IN->value,
         'quantity' => 10,
     ]);
 
@@ -105,7 +104,7 @@ test('insufficient source stock is rejected without writes', function () {
     StockMovement::factory()->create([
         'product_id' => $product->id,
         'warehouse_id' => $source->id,
-        'movement_type' => MovementType::IN,
+        'movement_type' => MovementType::IN->value,
         'quantity' => 1,
     ]);
 
@@ -187,6 +186,20 @@ test('service products cannot be transferred', function () {
     expect(StockTransfer::query()->count())->toBe(0);
 });
 
+test('inactive products cannot be transferred', function () {
+    $inactiveProduct = Product::factory()->create(['is_active' => false]);
+
+    try {
+        RecordStockTransfer::execute(transferAttributes(['product_id' => $inactiveProduct->id]));
+        $this->fail('Expected an inactive-product validation error.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('product_id');
+    }
+
+    expect(StockTransfer::query()->count())->toBe(0)
+        ->and(StockMovement::query()->count())->toBe(0);
+});
+
 test('zero and negative quantities are rejected', function (string $quantity) {
     try {
         RecordStockTransfer::execute(transferAttributes(['quantity' => $quantity]));
@@ -232,7 +245,7 @@ test('failed destination movement rolls back the transfer', function () {
     StockMovement::factory()->create([
         'product_id' => $product->id,
         'warehouse_id' => $source->id,
-        'movement_type' => MovementType::IN,
+        'movement_type' => MovementType::IN->value,
         'quantity' => 5,
     ]);
 
