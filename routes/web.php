@@ -47,6 +47,7 @@ Route::group(['middleware' => ['auth']], function () {
 
     Route::livewire('/stock-movements', 'livewire.stock-movements.index')->name('stock-movements.index');
     Route::livewire('/stock-movements/create', 'livewire.stock-movements.create')->name('stock-movements.create');
+    Route::livewire('/stock-transfers/create', 'livewire.stock-transfers.create')->name('stock-transfers.create');
     Route::get('/stock-adjustments/{stockAdjustment}/preview', StockAdjustmentPreviewController::class)
         ->whereNumber('stockAdjustment')
         ->name('stock-adjustments.preview');
