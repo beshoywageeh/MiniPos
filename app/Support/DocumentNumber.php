@@ -11,6 +11,7 @@ use App\Models\PurchaseReturn;
 use App\Models\Sale;
 use App\Models\SalesReturn;
 use App\Models\StockAdjustment;
+use App\Models\StockTransfer;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -71,6 +72,7 @@ class DocumentNumber
             'sales_return' => SalesReturn::class,
             'purchase_return' => PurchaseReturn::class,
             'stock_adjustment' => StockAdjustment::class,
+            'stock_transfer' => StockTransfer::class,
             default => null,
         };
 

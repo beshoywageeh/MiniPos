@@ -103,6 +103,7 @@ class TestSeeder extends Seeder
         $this->seedDocumentSequence('sales_return', 'SRT');
         $this->seedDocumentSequence('purchase_return', 'PRT');
         $this->seedDocumentSequence('stock_adjustment', 'STADJ');
+        $this->seedDocumentSequence('stock_transfer', 'STTRF');
 
         // Application settings
         collect([
