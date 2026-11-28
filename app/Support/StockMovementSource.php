@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Models\SalesReturn;
 use App\Models\StockAdjustment;
 use App\Models\StockMovement;
+use App\Models\StockTransfer;
 use Illuminate\Database\Eloquent\Model;
 
 class StockMovementSource
@@ -37,6 +38,11 @@ class StockMovementSource
                 'stock_adjustment',
                 'stock-adjustments.preview',
             ),
+            StockTransfer::class => self::describeDocument(
+                $referenceId === null ? null : StockTransfer::query()->find($referenceId),
+                'stock_transfer',
+                'stock-transfers.preview',
+            ),
             default => [
                 'label' => self::typeLabel($movement),
                 'url' => null,
@@ -53,6 +59,7 @@ class StockMovementSource
             Sale::class => (string) __('stock_movements.source_sale'),
             Purchase::class => (string) __('stock_movements.source_purchase'),
             StockAdjustment::class => (string) __('stock_movements.source_stock_adjustment'),
+            StockTransfer::class => (string) __('stock_movements.source_stock_transfer'),
             SalesReturn::class => (string) __('stock_movements.source_sales_return'),
             PurchaseReturn::class => (string) __('stock_movements.source_purchase_return'),
             'adjustment' => (string) __('stock_movements.source_legacy_adjustment'),

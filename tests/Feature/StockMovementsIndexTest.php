@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Models\SalesReturn;
 use App\Models\StockAdjustment;
 use App\Models\StockMovement;
+use App\Models\StockTransfer;
 use App\Models\User;
 use App\Models\Warehouse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -300,4 +301,35 @@ test('user-supplied text is escaped', function () {
         ->test('livewire.stock-movements.index')
         ->assertDontSeeHtml('<script>alert(1)</script>')
         ->assertSeeHtml('&lt;script&gt;alert(1)&lt;/script&gt;');
+});
+
+test('transfer source links to the printable preview', function () {
+    $user = User::factory()->create();
+    $transfer = StockTransfer::factory()->create(['document_number' => 'STTRF-LEDGER-1']);
+
+    stockMovementForLedger([
+        'reference_type' => StockTransfer::class,
+        'reference_id' => $transfer->id,
+        'created_by' => $user->id,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test('livewire.stock-movements.index')
+        ->assertSee('STTRF-LEDGER-1')
+        ->assertSeeHtml('href="'.route('stock-transfers.preview', $transfer).'"');
+});
+
+test('missing transfer reference falls back to a label', function () {
+    $user = User::factory()->create();
+
+    stockMovementForLedger([
+        'reference_type' => StockTransfer::class,
+        'reference_id' => 999999,
+        'created_by' => $user->id,
+    ]);
+
+    Livewire::actingAs($user)
+        ->test('livewire.stock-movements.index')
+        ->assertSee(__('stock_movements.source_stock_transfer'))
+        ->assertDontSeeHtml('href="'.url('/stock-transfers/999999/preview').'"');
 });
