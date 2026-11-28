@@ -5,6 +5,7 @@ use App\Http\Controllers\ProductLookupController;
 use App\Http\Controllers\PurchaseInvoicePreviewController;
 use App\Http\Controllers\SaleInvoicePreviewController;
 use App\Http\Controllers\StockAdjustmentPreviewController;
+use App\Http\Controllers\StockTransferPreviewController;
 use App\Models\Cashbox;
 use App\Models\Expense;
 use App\Models\Product;
@@ -49,6 +50,9 @@ Route::group(['middleware' => ['auth']], function () {
     Route::get('/stock-adjustments/{stockAdjustment}/preview', StockAdjustmentPreviewController::class)
         ->whereNumber('stockAdjustment')
         ->name('stock-adjustments.preview');
+    Route::get('/stock-transfers/{stockTransfer}/preview', StockTransferPreviewController::class)
+        ->whereNumber('stockTransfer')
+        ->name('stock-transfers.preview');
 
     Route::view('/reports', 'reports.index')->name('reports.index');
 
