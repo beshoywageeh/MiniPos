@@ -105,6 +105,32 @@ test('saving a transfer redirects to its printable preview', function () {
     $component->assertRedirect(route('stock-transfers.preview', $transfer));
 });
 
+test('insufficient stock error is attached to the quantity field and saves nothing', function () {
+    $user = User::factory()->create();
+    $product = Product::factory()->create();
+    $source = Warehouse::factory()->create();
+    $destination = Warehouse::factory()->create();
+
+    StockMovement::factory()->create([
+        'product_id' => $product->id,
+        'warehouse_id' => $source->id,
+        'movement_type' => MovementType::IN->value,
+        'quantity' => 1,
+    ]);
+
+    Livewire::actingAs($user)->test('livewire.stock-transfers.create')
+        ->set(newTransferPayload([
+            'productId' => $product->id,
+            'sourceWarehouseId' => $source->id,
+            'destinationWarehouseId' => $destination->id,
+        ]))
+        ->call('save')
+        ->assertHasErrors('quantity');
+
+    expect(StockTransfer::query()->count())->toBe(0)
+        ->and(StockMovement::query()->count())->toBe(1);
+});
+
 test('source and destination warehouses must differ', function () {
     $warehouse = Warehouse::factory()->create();
 
