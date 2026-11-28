@@ -67,7 +67,8 @@ new class extends Component {
                 $query->where('document_number', 'like', "%{$search}%")
                     ->orWhereHas('product', fn ($query) => $query
                         ->where('name', 'like', "%{$search}%")
-                        ->orWhere('code', 'like', "%{$search}%"))
+                        ->orWhere('code', 'like', "%{$search}%")
+                        ->orWhere('sku', 'like', "%{$search}%"))
                     ->orWhereHas('sourceWarehouse', fn ($query) => $query->where('name', 'like', "%{$search}%"))
                     ->orWhereHas('destinationWarehouse', fn ($query) => $query->where('name', 'like', "%{$search}%"));
             }))

@@ -81,6 +81,26 @@ test('transfer filters include and exclude documents', function () {
         ->assertDontSee('2026-11-25');
 });
 
+test('transfer search matches product SKU', function () {
+    $user = User::factory()->create();
+    $matchingProduct = Product::factory()->create(['sku' => 'SKU-TRANSFER-INDEX']);
+    $otherProduct = Product::factory()->create(['sku' => 'SKU-TRANSFER-OTHER']);
+
+    StockTransfer::factory()->create([
+        'document_number' => 'STTRF-SKU-1',
+        'product_id' => $matchingProduct->id,
+    ]);
+    StockTransfer::factory()->create([
+        'document_number' => 'STTRF-SKU-2',
+        'product_id' => $otherProduct->id,
+    ]);
+
+    Livewire::actingAs($user)->test('livewire.stock-transfers.index')
+        ->set('search', 'SKU-TRANSFER-INDEX')
+        ->assertSee('STTRF-SKU-1')
+        ->assertDontSee('STTRF-SKU-2');
+});
+
 test('transfer index paginates at ten', function () {
     $user = User::factory()->create();
 
