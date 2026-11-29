@@ -155,3 +155,16 @@ test('show route requires auth and returns 404 for a missing id', function () {
     $this->get(route('cashboxes.show', $cashbox))->assertRedirect(route('login'));
     $this->actingAs(User::factory()->create())->get(route('cashboxes.show', 999999))->assertNotFound();
 });
+
+test('dashboard cash balance matches the ledger formula', function () {
+    $cashbox = Cashbox::factory()->create(['opening_balance' => 100]);
+    Payment::factory()->create(['cashbox_id' => $cashbox->id, 'type' => PaymentType::recipt, 'amount' => 40]);
+    Payment::factory()->create(['cashbox_id' => $cashbox->id, 'type' => PaymentType::payment, 'amount' => 25]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee(number_format(115.00, 2));
+
+    expect(app(CashboxLedger::class)->totalBalance())->toBe(115.0);
+});

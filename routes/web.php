@@ -6,11 +6,11 @@ use App\Http\Controllers\PurchaseInvoicePreviewController;
 use App\Http\Controllers\SaleInvoicePreviewController;
 use App\Http\Controllers\StockAdjustmentPreviewController;
 use App\Http\Controllers\StockTransferPreviewController;
-use App\Models\Cashbox;
 use App\Models\Expense;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Support\CashboxLedger;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['middleware' => ['auth']], function () {
@@ -77,7 +77,7 @@ Route::group(['middleware' => ['auth']], function () {
         $todaysSales = Sale::whereDate('invoice_date', $today)->sum('total_amount');
         $todaysPurchases = Purchase::whereDate('invoice_date', $today)->sum('total_amount');
         $todaysExpenses = Expense::whereDate('expense_date', $today)->sum('amount');
-        $cashBalance = Cashbox::query()->sum('opening_balance');
+        $cashBalance = app(CashboxLedger::class)->totalBalance();
 
         $recentSales = Sale::query()
             ->latest('invoice_date')
