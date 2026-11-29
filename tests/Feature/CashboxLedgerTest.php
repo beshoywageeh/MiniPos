@@ -123,7 +123,10 @@ test('show filters are inclusive of date boundaries and paginate at ten', functi
         'payment_date' => '2026-11-29 23:59:00',
         'document_number' => 'PAY-BOUNDARY',
     ]);
-    Payment::factory()->count(10)->create(['cashbox_id' => $cashbox->id]);
+    Payment::factory()->count(10)->create([
+        'cashbox_id' => $cashbox->id,
+        'payment_date' => '2026-11-01 10:00:00',
+    ]);
 
     $component = Livewire::actingAs(User::factory()->create())
         ->test('livewire.cashbox.show', ['cashbox' => $cashbox])
