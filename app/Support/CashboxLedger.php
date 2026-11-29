@@ -6,6 +6,7 @@ use App\Enums\PaymentType;
 use App\Models\Cashbox;
 use App\Models\Payment;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -56,7 +57,7 @@ class CashboxLedger
      */
     public function totalBalance(): float
     {
-        return (float) Cashbox::query()->sum('opening_balance')
+        return (float) Cashbox::withTrashed()->sum('opening_balance')
             + (float) Payment::query()->where('type', PaymentType::recipt)->sum('amount')
             - (float) Payment::query()->where('type', PaymentType::payment)->sum('amount');
     }
@@ -69,15 +70,23 @@ class CashboxLedger
      */
     public function entries(Cashbox $cashbox, array $filters = []): LengthAwarePaginator
     {
+        $runningBalances = Payment::query()
+            ->where('cashbox_id', $cashbox->id)
+            ->select('id')
+            ->selectRaw(
+                'SUM(CASE WHEN type = ? THEN amount ELSE -amount END) '.
+                'OVER (ORDER BY payment_date, id ROWS UNBOUNDED PRECEDING) + ? AS running_balance',
+                [PaymentType::recipt->value, (float) $cashbox->opening_balance],
+            );
+
         $query = Payment::query()
+            ->joinSub($runningBalances, 'running_balances', function (JoinClause $join): void {
+                $join->on('payments.id', '=', 'running_balances.id');
+            })
             ->where('payments.cashbox_id', $cashbox->id)
             ->with(['party', 'expense', 'sale', 'purchase'])
             ->select('payments.*')
-            ->selectRaw(
-                'SUM(CASE WHEN payments.type = ? THEN payments.amount ELSE -payments.amount END) '.
-                'OVER (ORDER BY payments.payment_date, payments.id ROWS UNBOUNDED PRECEDING) + ? AS running_balance',
-                [PaymentType::recipt->value, (float) $cashbox->opening_balance],
-            );
+            ->selectRaw('running_balances.running_balance AS running_balance');
 
         $this->applyFilters($query, $filters);
 
@@ -85,6 +94,14 @@ class CashboxLedger
             ->orderByDesc('payments.payment_date')
             ->orderByDesc('payments.id')
             ->paginate(10);
+    }
+
+    /**
+     * Escape LIKE metacharacters so user search input is matched literally.
+     */
+    public function escapeLike(string $search): string
+    {
+        return addcslashes($search, '\\%_');
     }
 
     /**
@@ -117,13 +134,13 @@ class CashboxLedger
         $search = $filters['search'] ?? null;
 
         if (filled($search)) {
-            $like = '%'.$search.'%';
+            $like = '%'.$this->escapeLike($search).'%';
 
             $query->where(function (Builder $query) use ($like): void {
-                $query->where('payments.document_number', 'like', $like)
-                    ->orWhere('payments.reference_number', 'like', $like)
-                    ->orWhereHas('party', fn (Builder $query) => $query->where('name', 'like', $like))
-                    ->orWhereHas('expense', fn (Builder $query) => $query->where('description', 'like', $like));
+                $query->whereRaw('payments.document_number LIKE ? ESCAPE CHAR(92)', [$like])
+                    ->orWhereRaw('payments.reference_number LIKE ? ESCAPE CHAR(92)', [$like])
+                    ->orWhereHas('party', fn (Builder $query) => $query->whereRaw('parties.name LIKE ? ESCAPE CHAR(92)', [$like]))
+                    ->orWhereHas('expense', fn (Builder $query) => $query->whereRaw('expenses.description LIKE ? ESCAPE CHAR(92)', [$like]));
             });
         }
 

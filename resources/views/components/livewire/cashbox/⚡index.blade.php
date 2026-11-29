@@ -21,16 +21,29 @@ new class extends Component {
     #[Computed]
     public function cashboxes(): LengthAwarePaginator
     {
-        return app(CashboxLedger::class)->query()
-            ->when($this->search, function ($query) {
-                $query->where(function ($query) {
+        $ledger = app(CashboxLedger::class);
+        $like = '%'.$ledger->escapeLike($this->search).'%';
+
+        return $ledger->query()
+            ->when($this->search !== '', function ($query) use ($like): void {
+                $query->where(function ($query) use ($like): void {
                     $query
-                        ->where('code', 'like', "%{$this->search}%")
-                        ->orWhere('name', 'like', "%{$this->search}%");
+                        ->whereRaw('code LIKE ? ESCAPE CHAR(92)', [$like])
+                        ->orWhereRaw('name LIKE ? ESCAPE CHAR(92)', [$like]);
                 });
             })
             ->latest('id')
             ->paginate(10);
+    }
+
+    /**
+     * @param  mixed  $value
+     */
+    public function updating(string $name, mixed $value): void
+    {
+        if ($name === 'search') {
+            $this->resetPage();
+        }
     }
 
     #[On('cashbox-created')]

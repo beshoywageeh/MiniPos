@@ -68,12 +68,22 @@ test('expense creates paired expense and payment rows and redirects to the cashb
     $payment = Payment::firstOrFail();
 
     expect($expense->document_number)->toBe('EXP-000001')
-        ->and($payment->document_number)->toBe('PAY-000001')
+        ->and($expense->expense_category)->toBe(ExpenseCategory::OFFICE)
+        ->and((float) $expense->amount)->toBe(50.0)
+        ->and($expense->expense_date->toDateString())->toBe('2026-11-29')
+        ->and($expense->description)->toBe('Stationery')
+        ->and($expense->notes)->toBe('Monthly supply')
+        ->and($expense->cashbox_id)->toBe($cashbox->id)
+        ->and($expense->created_by)->toBe($user->id);
+
+    expect($payment->document_number)->toBe('PAY-000001')
         ->and($payment->expense_id)->toBe($expense->id)
         ->and($payment->type)->toBe(PaymentType::payment)
         ->and((float) $payment->amount)->toBe(50.0)
         ->and($payment->payment_date->toDateString())->toBe($expense->expense_date->toDateString())
         ->and($payment->cashbox_id)->toBe($cashbox->id)
+        ->and($payment->method)->toBe(PaymentMethod::BANK_TRANSFER)
+        ->and($payment->notes)->toBe('Monthly supply')
         ->and($payment->created_by)->toBe($user->id);
 });
 

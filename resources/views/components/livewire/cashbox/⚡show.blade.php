@@ -32,6 +32,16 @@ new class extends Component {
         $this->cashbox = $cashbox;
     }
 
+    /**
+     * @param  mixed  $value
+     */
+    public function updating(string $name, mixed $value): void
+    {
+        if (in_array($name, ['search', 'type', 'dateFrom', 'dateTo'], true)) {
+            $this->resetPage();
+        }
+    }
+
     #[Computed]
     public function balance(): float
     {

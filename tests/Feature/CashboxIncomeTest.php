@@ -4,6 +4,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentType;
 use App\Models\Cashbox;
 use App\Models\DocumentSequence;
+use App\Models\Expense;
 use App\Models\Party;
 use App\Models\Payment;
 use App\Models\User;
@@ -89,6 +90,8 @@ test('income creates one receipt payment with document number and redirects to t
         ->assertRedirect(route('cashboxes.show', $cashbox));
 
     $payment = Payment::firstOrFail();
+
+    expect(Expense::count())->toBe(0);
 
     expect($payment->document_number)->toBe('PAY-000001')
         ->and($payment->type)->toBe(PaymentType::recipt)

@@ -4,7 +4,9 @@ use App\Enums\PaymentType;
 use App\Models\Cashbox;
 use App\Models\Payment;
 use App\Models\User;
+use Illuminate\Database\QueryException as DatabaseQueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -92,6 +94,22 @@ test('cashboxes search with no match shows the empty state', function () {
         ->assertSee(__('cashboxes.no_records'));
 });
 
+test('cashbox search treats like wildcards as literal characters', function (string $search, string $matching, string $other) {
+    $user = User::factory()->create();
+    Cashbox::factory()->create(['name' => $matching]);
+    Cashbox::factory()->create(['name' => $other]);
+
+    Livewire::actingAs($user)
+        ->test('livewire.cashbox.index')
+        ->set('search', $search)
+        ->assertSee($matching)
+        ->assertDontSee($other);
+})->with([
+    'percent' => ['50% Special', 'Target 50% Special', 'Target 50X Special'],
+    'underscore' => ['A_B Special', 'Target A_B Special', 'Target AXB Special'],
+    'backslash' => ['A\\B Special', 'Target A\\B Special', 'Target AB Special'],
+]);
+
 test('cashboxes index paginates at ten records', function () {
     $user = User::factory()->create();
 
@@ -103,6 +121,22 @@ test('cashboxes index paginates at ten records', function () {
         ->test('livewire.cashbox.index')
         ->assertSee('Cashbox 11')
         ->assertDontSee('Cashbox 01');
+});
+
+test('changing search resets the cashbox list to the first page', function () {
+    $user = User::factory()->create();
+    Cashbox::factory()->create(['name' => 'Target Safe']);
+    foreach (range(1, 10) as $number) {
+        Cashbox::factory()->create(['name' => sprintf('Other Safe %02d', $number)]);
+    }
+
+    Livewire::actingAs($user)
+        ->test('livewire.cashbox.index')
+        ->call('gotoPage', 2)
+        ->assertDontSee('Other Safe 10')
+        ->set('search', 'Target')
+        ->assertSee('Target Safe')
+        ->assertSet('paginators.page', 1);
 });
 
 test('cashbox list refreshes when an event fires', function () {
@@ -260,7 +294,13 @@ test('a cashbox with history can be soft deleted but not hard deleted', function
         ->assertDispatched('cashbox-deleted');
 
     expect($cashbox->refresh()->trashed())->toBeTrue()
-        ->and(Cashbox::withTrashed()->find($cashbox->id))->not->toBeNull();
+        ->and(Cashbox::withTrashed()->find($cashbox->id))->not->toBeNull()
+        ->and((int) DB::selectOne('PRAGMA foreign_keys')->foreign_keys)->toBe(1);
+
+    expect(fn () => $cashbox->forceDelete())->toThrow(DatabaseQueryException::class);
+
+    expect(Cashbox::withTrashed()->find($cashbox->id))->not->toBeNull()
+        ->and(Payment::count())->toBe(1);
 });
 
 test('deactivating a cashbox dispatches cashbox-updated', function () {
