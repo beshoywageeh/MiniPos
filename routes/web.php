@@ -24,8 +24,11 @@ Route::group(['middleware' => ['auth']], function () {
     Route::livewire('/products/{product}', 'livewire.catalog.products.show')
         ->whereNumber('product')
         ->name('products.show');
-    Route::livewire('/units', 'livewire.unit.index')->name('units.index');
     Route::livewire('/warehouses', 'livewire.warehouse.index')->name('warehouses.index');
+    Route::livewire('/warehouses/{warehouse}', 'livewire.warehouse.show')
+        ->whereNumber('warehouse')
+        ->name('warehouses.show');
+    Route::livewire('/units', 'livewire.unit.index')->name('units.index');
     Route::livewire('/parties', 'livewire.party.index')->name('parties.index');
     Route::livewire('/parties/{party}', 'livewire.party.show')
         ->whereNumber('party')

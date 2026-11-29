@@ -25,6 +25,7 @@ return [
     'nav_categories' => 'Categories',
     'nav_brands' => 'Brands',
     'nav_products' => 'Products',
+    'nav_warehouses' => 'Warehouses',
     'nav_sales' => 'Sales',
     'nav_purchases' => 'Purchases',
     'nav_stock_movements' => 'Stock Movements',
