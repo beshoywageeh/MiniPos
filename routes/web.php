@@ -28,6 +28,16 @@ Route::group(['middleware' => ['auth']], function () {
     Route::livewire('/warehouses/{warehouse}', 'livewire.warehouse.show')
         ->whereNumber('warehouse')
         ->name('warehouses.show');
+    Route::livewire('/cashboxes', 'livewire.cashbox.index')->name('cashboxes.index');
+    Route::livewire('/cashboxes/{cashbox}', 'livewire.cashbox.show')
+        ->whereNumber('cashbox')
+        ->name('cashboxes.show');
+    Route::livewire('/cashboxes/{cashbox}/income', 'livewire.cashbox.income.create')
+        ->whereNumber('cashbox')
+        ->name('cashboxes.income.create');
+    Route::livewire('/cashboxes/{cashbox}/expenses', 'livewire.cashbox.expense.create')
+        ->whereNumber('cashbox')
+        ->name('cashboxes.expense.create');
     Route::livewire('/units', 'livewire.unit.index')->name('units.index');
     Route::livewire('/parties', 'livewire.party.index')->name('parties.index');
     Route::livewire('/parties/{party}', 'livewire.party.show')

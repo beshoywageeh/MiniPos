@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Cashbox extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     /** @var list<string> */
     protected $fillable = [
@@ -16,6 +17,11 @@ class Cashbox extends Model
         'description',
         'opening_balance',
         'is_active',
+    ];
+
+    /** @var array<string, string> */
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     public function payments()
