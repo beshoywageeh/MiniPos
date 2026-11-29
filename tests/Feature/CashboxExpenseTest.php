@@ -10,7 +10,7 @@ use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use RuntimeException;
+use RuntimeException as GlobalRuntimeException;
 
 uses(RefreshDatabase::class);
 
@@ -85,7 +85,7 @@ test('a failure after the expense insert leaves neither row', function () {
         ->test('livewire.cashbox.expense.create', ['cashbox' => $cashbox])
         ->set('expenseCategory', ExpenseCategory::RENT)
         ->set('amount', 50)
-        ->call('save'))->toThrow(RuntimeException::class);
+        ->call('save'))->toThrow(GlobalRuntimeException::class);
 
     expect(Expense::count())->toBe(0)->and(Payment::count())->toBe(0);
 });
