@@ -56,6 +56,21 @@ test('an unknown party is rejected', function () {
     expect(Payment::count())->toBe(0);
 });
 
+test('income saves without a selected party', function () {
+    DocumentSequence::factory()->forDocumentType('payment', 'PAY')->create();
+    $cashbox = Cashbox::factory()->create();
+
+    Livewire::actingAs(User::factory()->create())
+        ->test('livewire.cashbox.income.create', ['cashbox' => $cashbox])
+        ->set('amount', 10)
+        ->call('save')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('cashboxes.show', $cashbox));
+
+    expect(Payment::count())->toBe(1)
+        ->and(Payment::firstOrFail()->party_id)->toBeNull();
+});
+
 test('income creates one receipt payment with document number and redirects to the cashbox', function () {
     DocumentSequence::factory()->forDocumentType('payment', 'PAY')->create();
     $cashbox = Cashbox::factory()->create();

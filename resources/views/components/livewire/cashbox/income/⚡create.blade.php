@@ -52,6 +52,19 @@ new class extends Component {
             ->all();
     }
 
+    /**
+     * @param  mixed  $attributes
+     * @return array<string, mixed>
+     */
+    protected function prepareForValidation(mixed $attributes): array
+    {
+        if (($attributes['partyId'] ?? null) === '') {
+            $attributes['partyId'] = null;
+        }
+
+        return $attributes;
+    }
+
     public function save(): void
     {
         if (! $this->cashbox->is_active) {
