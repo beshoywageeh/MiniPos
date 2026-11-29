@@ -6,11 +6,11 @@ use App\Http\Controllers\PurchaseInvoicePreviewController;
 use App\Http\Controllers\SaleInvoicePreviewController;
 use App\Http\Controllers\StockAdjustmentPreviewController;
 use App\Http\Controllers\StockTransferPreviewController;
-use App\Models\Cashbox;
 use App\Models\Expense;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Support\CashboxLedger;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['middleware' => ['auth']], function () {
@@ -28,6 +28,16 @@ Route::group(['middleware' => ['auth']], function () {
     Route::livewire('/warehouses/{warehouse}', 'livewire.warehouse.show')
         ->whereNumber('warehouse')
         ->name('warehouses.show');
+    Route::livewire('/cashboxes', 'livewire.cashbox.index')->name('cashboxes.index');
+    Route::livewire('/cashboxes/{cashbox}', 'livewire.cashbox.show')
+        ->whereNumber('cashbox')
+        ->name('cashboxes.show');
+    Route::livewire('/cashboxes/{cashbox}/income', 'livewire.cashbox.income.create')
+        ->whereNumber('cashbox')
+        ->name('cashboxes.income.create');
+    Route::livewire('/cashboxes/{cashbox}/expenses', 'livewire.cashbox.expense.create')
+        ->whereNumber('cashbox')
+        ->name('cashboxes.expense.create');
     Route::livewire('/units', 'livewire.unit.index')->name('units.index');
     Route::livewire('/parties', 'livewire.party.index')->name('parties.index');
     Route::livewire('/parties/{party}', 'livewire.party.show')
@@ -67,7 +77,7 @@ Route::group(['middleware' => ['auth']], function () {
         $todaysSales = Sale::whereDate('invoice_date', $today)->sum('total_amount');
         $todaysPurchases = Purchase::whereDate('invoice_date', $today)->sum('total_amount');
         $todaysExpenses = Expense::whereDate('expense_date', $today)->sum('amount');
-        $cashBalance = Cashbox::query()->sum('opening_balance');
+        $cashBalance = app(CashboxLedger::class)->totalBalance();
 
         $recentSales = Sale::query()
             ->latest('invoice_date')

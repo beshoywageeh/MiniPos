@@ -32,6 +32,7 @@ return [
     'nav_stock_transfers' => 'Stock Transfers',
     'nav_parties' => 'Parties',
     'nav_expenses' => 'Expenses',
+    'nav_cashboxes' => 'Cashboxes',
     'nav_reports' => 'Reports',
     'nav_settings' => 'Settings',
     'nav_document_sequences' => 'Document Sequences',
