@@ -41,10 +41,11 @@ These are the inputs the spec implies but its test list does not explicitly cove
 
 **Files:**
 - Create: `app/Support/CashboxLedger.php`
+- Create: `lang/en/cashboxes.php` (only the four `source_sale`, `source_purchase`, `source_expense`, `source_income` keys; Task 2 extends this same file)
 - Test: `tests/Feature/CashboxLedgerTest.php`
 
 **Interfaces:**
-- Consumes: `App\Models\Cashbox`, `App\Models\Payment`, `App\Enums\PaymentType` (`recipt` → `'receipt'`, `payment` → `'payment'`), `Illuminate\Pagination\LengthAwarePaginator`.
+- Consumes: `App\Models\Cashbox`, `App\Models\Payment`, `App\Enums\PaymentType` (`recipt` → `'receipt'`, `payment` → `'payment'`), `Illuminate\Database\Eloquent\Builder`, `Illuminate\Pagination\LengthAwarePaginator`.
 - Produces: `CashboxLedger::query(): Builder` (cashbox query with `withSum` aliases `receipts_total` and `payments_total`), `balance(Cashbox $cashbox): float`, `totalBalance(): float`, `entries(Cashbox $cashbox, array $filters = []): LengthAwarePaginator`, `sourceLabel(Payment $payment): string`.
 - Filters shape: `array{search?: string, type?: string, dateFrom?: string, dateTo?: string}`; `type` values are `all`, `income`, `expense`.
 - `entries()` returns 10 per page, newest first, with `party`, `expense`, `sale`, `purchase` eager loaded and a computed `running_balance` column.
@@ -121,7 +122,8 @@ test('running balance includes opening balance and counts each movement once', f
 
     $balances = app(CashboxLedger::class)->entries($cashbox)->pluck('running_balance')->map(fn ($value) => (float) $value)->all();
 
-    expect($balances)->toBe([110.0, 90.0, 120.0, 115.0]);
+    // entries() is newest-first; these are the balances in displayed order.
+    expect($balances)->toBe([115.0, 120.0, 90.0, 110.0]);
 });
 
 test('source label distinguishes sale purchase expense and manual income', function () {
@@ -134,7 +136,7 @@ test('source label distinguishes sale purchase expense and manual income', funct
 });
 ```
 
-Use `lang/en/cashboxes.php` keys `source_sale`, `source_purchase`, `source_expense`, `source_income` (created in Task 2). Until Task 2 lands these tests will fail on missing class/keys, which is expected.
+Use `lang/en/cashboxes.php` keys `source_sale`, `source_purchase`, `source_expense`, `source_income` (created in this task; Task 2 only adds keys and must preserve these four).
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
@@ -143,7 +145,7 @@ Expected: FAIL — `Class "App\Support\CashboxLedger" not found`.
 
 - [ ] **Step 3: Implement `CashboxLedger`**
 
-In `app/Support/CashboxLedger.php` implement the exact signatures from Interfaces. `query()` uses `withSum(['payments as receipts_total' => fn ($q) => $q->where('type', PaymentType::recipt)], 'amount')` and the matching `payments_total` for `PaymentType::payment`. `balance()` and `totalBalance()` use SQL `SUM()` aggregates, never `all()` in PHP. `entries()` builds the payment query with the four filters (`whereDate` for date bounds, `whereHas('party'|'expense', ...)` for search) and computes `running_balance` with a SQL window function: `SUM(CASE WHEN type = receipt THEN amount ELSE -amount END) OVER (ORDER BY payment_date, id ROWS UNBOUNDED PRECEDING) + opening_balance`. `sourceLabel()` reads `sale_id`, `purchase_id`, `expense_id`, then falls back to manual income.
+In `app/Support/CashboxLedger.php` implement the exact signatures from Interfaces. `query()` uses `withSum(['payments as receipts_total' => fn ($q) => $q->where('type', PaymentType::recipt)], 'amount')` and the matching `payments_total` for `PaymentType::payment`. `balance()` and `totalBalance()` use SQL `SUM()` aggregates, never `all()` in PHP. `entries()` builds the payment query with the four filters (`whereDate` for date bounds; search matches `document_number`, `reference_number`, party `name`, and expense `description`) and computes `running_balance` with a SQL window function: `SUM(CASE WHEN type = receipt THEN amount ELSE -amount END) OVER (ORDER BY payment_date, id ROWS UNBOUNDED PRECEDING) + opening_balance`. `sourceLabel()` reads `sale_id`, `purchase_id`, `expense_id`, then falls back to manual income.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -153,7 +155,7 @@ Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add app/Support/CashboxLedger.php tests/Feature/CashboxLedgerTest.php
+git add app/Support/CashboxLedger.php lang/en/cashboxes.php tests/Feature/CashboxLedgerTest.php
 git commit -m "feat: add cashbox ledger balance and entry queries"
 ```
 
@@ -165,7 +167,7 @@ git commit -m "feat: add cashbox ledger balance and entry queries"
 - Create: `resources/views/components/livewire/cashbox/actions/⚡create.blade.php`
 - Create: `resources/views/components/livewire/cashbox/actions/⚡update.blade.php`
 - Create: `resources/views/components/livewire/cashbox/actions/⚡delete.blade.php`
-- Create: `lang/en/cashboxes.php`
+- Extend: `lang/en/cashboxes.php` (created in Task 1 with the four `source_*` keys; preserve them)
 - Modify: `lang/en/dashboard.php`, `resources/views/components/layout/sidebar.blade.php`
 - Test: `tests/Feature/CashboxPagesTest.php`
 
@@ -176,7 +178,7 @@ git commit -m "feat: add cashbox ledger balance and entry queries"
 
 - [ ] **Step 1: Write the failing page tests**
 
-In `tests/Feature/CashboxPagesTest.php` use `uses(RefreshDatabase::class)`. Cover: guest redirect from index/show, 404 for missing id, index columns/search/empty state/pagination at 10, escaping of code and name (description escaping is covered on the show page in Task 5), create with duplicate-code and required-field errors and blank description stored as null, update with own code passing and another cashbox's code rejected, soft delete and activate/deactivate with `cashbox-updated`, sidebar link, and a cashbox with history remaining soft-deletable:
+In `tests/Feature/CashboxPagesTest.php` use `uses(RefreshDatabase::class)`. Cover: guest redirect from index/show, index columns/search/empty state/pagination at 10, escaping of code and name (description escaping is covered on the show page in Task 5), create with duplicate-code and required-field errors and blank description stored as null, update with own code passing and another cashbox's code rejected, soft delete and activate/deactivate with `cashbox-updated`, sidebar link, and a cashbox with history remaining soft-deletable. The authenticated 404 assertion for `cashboxes.show` belongs to Task 5, which creates that component; this task's show-route test only checks the guest redirect.
 
 ```php
 test('a cashbox with history can be soft deleted but not hard deleted', function () {
@@ -201,7 +203,7 @@ Expected: FAIL — route `cashboxes.index` not defined.
 
 - [ ] **Step 3: Add routes and language/navigation**
 
-Add the four `Route::livewire()` routes from the spec's section A. Create `lang/en/cashboxes.php` with title, subtitle, field/button labels, status labels, flash messages, balance/ledger column labels, `source_sale`, `source_purchase`, `source_expense`, `source_income`, `no_records`, `no_entries`, and `delete_confirm`. Add `nav_cashboxes` to `lang/en/dashboard.php` and replace the placeholder `nav_expenses` sidebar entry (`href => '#'`) with the Cashboxes entry using `route('cashboxes.index')`, `request()->routeIs('cashboxes.*')`, and `wire:navigate`.
+Add the four `Route::livewire()` routes from the spec's section A. Extend the existing `lang/en/cashboxes.php` from Task 1 with title, subtitle, field/button labels, status labels (`active` and `inactive`), flash messages, balance/ledger column labels, `no_records`, `no_entries`, and `delete_confirm`; keep its four existing `source_*` keys intact. Add `nav_cashboxes` to `lang/en/dashboard.php` and replace the placeholder `nav_expenses` sidebar entry (`href => '#'`) with the Cashboxes entry using `route('cashboxes.index')`, `request()->routeIs('cashboxes.*')`, and `wire:navigate`.
 
 - [ ] **Step 4: Build the index and action components**
 
@@ -317,7 +319,7 @@ Expected: FAIL — component not found.
 
 - [ ] **Step 3: Implement the income component**
 
-`mount()` stores the cashbox and aborts with 404 if it is inactive when posting (validate in `save()` that `$this->cashbox->is_active`, adding an error on `cashbox` otherwise). Validation: `amount` required/numeric/min:0.01, `paymentDate` required/date (default `today()`), `method` required/`Rule::enum(PaymentMethod::class)` default `cash`, `partyId` nullable/`exists:parties,id`, `referenceNumber` nullable/string/max:100, `notes` nullable/string. Create one `Payment` with the exact values asserted in the test and redirect via `redirectRoute('cashboxes.show', ['cashbox' => $this->cashbox], navigate: true)`.
+`mount()` only stores the cashbox (so an inactive cashbox's form can render); `save()` validates `$this->cashbox->is_active` and adds an error on `cashbox` when it is inactive. Validation: `amount` required/numeric/min:0.01, `paymentDate` required/date (default `today()`), `method` required/`Rule::enum(PaymentMethod::class)` default `cash`, `partyId` nullable/`exists:parties,id`, `referenceNumber` nullable/string/max:100, `notes` nullable/string. Create one `Payment` with the exact values asserted in the test and redirect via `redirectRoute('cashboxes.show', ['cashbox' => $this->cashbox], navigate: true)`.
 
 - [ ] **Step 4: Run the tests to verify they pass**
 
@@ -344,6 +346,8 @@ git commit -m "feat: add manual cashbox income entry"
 - `lang/en/expenses.php` keys: `office`, `travel`, `entertainment`, `utilities`, `salaries`, `rent`, `maintenance`, `insurance`, `taxes`, `advertising`.
 
 - [ ] **Step 1: Write the failing expense tests**
+
+Import `RuntimeException` in the test file for the rollback test.
 
 ```php
 test('guest is redirected from the expense form', function () {
@@ -413,11 +417,11 @@ test('a failure after the expense insert leaves neither row', function () {
     DocumentSequence::factory()->forDocumentType('expense', 'EXP')->create();
     $cashbox = Cashbox::factory()->create();
 
-    Livewire::actingAs(User::factory()->create())
+    expect(fn () => Livewire::actingAs(User::factory()->create())
         ->test('livewire.cashbox.expense.create', ['cashbox' => $cashbox])
         ->set('expenseCategory', ExpenseCategory::RENT)
         ->set('amount', 50)
-        ->call('save');
+        ->call('save'))->toThrow(RuntimeException::class);
 
     expect(Expense::count())->toBe(0)->and(Payment::count())->toBe(0);
 });
