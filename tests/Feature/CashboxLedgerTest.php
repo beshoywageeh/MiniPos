@@ -4,9 +4,11 @@ use App\Enums\PaymentType;
 use App\Models\Cashbox;
 use App\Models\Party;
 use App\Models\Payment;
+use App\Models\User;
 use App\Support\CashboxLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -94,4 +96,59 @@ test('source label distinguishes sale purchase expense and manual income', funct
         ->and($ledger->sourceLabel(new Payment(['purchase_id' => 1])))->toBe(__('cashboxes.source_purchase'))
         ->and($ledger->sourceLabel(new Payment(['expense_id' => 1])))->toBe(__('cashboxes.source_expense'))
         ->and($ledger->sourceLabel(new Payment))->toBe(__('cashboxes.source_income'));
+});
+
+test('cashbox show renders details balance and a source-labelled ledger', function () {
+    $cashbox = Cashbox::factory()->create(['code' => 'CASH-SHOW', 'name' => 'Main Safe', 'description' => '<script>alert("xss")</script>', 'opening_balance' => 100]);
+    Payment::factory()->create(['cashbox_id' => $cashbox->id, 'type' => PaymentType::recipt, 'amount' => 40, 'document_number' => 'PAY-IN']);
+
+    $component = Livewire::actingAs(User::factory()->create())
+        ->test('livewire.cashbox.show', ['cashbox' => $cashbox])
+        ->assertSee('CASH-SHOW')
+        ->assertSee('Main Safe')
+        ->assertSee(number_format(140.00, 2))
+        ->assertSee('PAY-IN')
+        ->assertSee(e($cashbox->description), false)
+        ->assertDontSee($cashbox->description, false);
+
+    expect($component->instance()->cashbox->id)->toBe($cashbox->id);
+});
+
+test('show filters are inclusive of date boundaries and paginate at ten', function () {
+    $cashbox = Cashbox::factory()->create();
+    Payment::factory()->create([
+        'cashbox_id' => $cashbox->id,
+        'type' => PaymentType::recipt,
+        'amount' => 10,
+        'payment_date' => '2026-11-29 23:59:00',
+        'document_number' => 'PAY-BOUNDARY',
+    ]);
+    Payment::factory()->count(10)->create(['cashbox_id' => $cashbox->id]);
+
+    $component = Livewire::actingAs(User::factory()->create())
+        ->test('livewire.cashbox.show', ['cashbox' => $cashbox])
+        ->set('dateFrom', '2026-11-29')
+        ->set('dateTo', '2026-11-29')
+        ->assertSee('PAY-BOUNDARY');
+
+    expect($component->instance()->entries()->total())->toBe(1)
+        ->and($component->instance()->entries()->perPage())->toBe(10);
+});
+
+test('inactive cashbox history remains visible on the show page', function () {
+    $cashbox = Cashbox::factory()->create(['is_active' => false]);
+    Payment::factory()->create(['cashbox_id' => $cashbox->id, 'document_number' => 'PAY-OLD']);
+
+    Livewire::actingAs(User::factory()->create())
+        ->test('livewire.cashbox.show', ['cashbox' => $cashbox])
+        ->assertSee(__('cashboxes.inactive'))
+        ->assertSee('PAY-OLD');
+});
+
+test('show route requires auth and returns 404 for a missing id', function () {
+    $cashbox = Cashbox::factory()->create();
+    expect(route('cashboxes.show', $cashbox))->toBe(url('/cashboxes/'.$cashbox->id));
+
+    $this->get(route('cashboxes.show', $cashbox))->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->create())->get(route('cashboxes.show', 999999))->assertNotFound();
 });
